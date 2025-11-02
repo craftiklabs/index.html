@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Clasificación de liga — Barça vs Madrid</title>
+  <meta name="description" content="Tabla de clasificación en vivo: Barça vs Madrid. Suma/resta puntos con botones o atajos de teclado.">
+  <style>
+    :root{
+      --bg:#f2f6ff;
+      --panel:#ffffff;
+      --muted:#4b5563;
+      --text:#0b1220;
+      --accent:#0ea5e9;
+      --accent2:#22c55e;
+      --barca1:#a50044;
+      --barca2:#004d98;
+      --madrid1:#6c28ff;
+      --madrid2:#111111;
+      --gold:#ffc400;
+      --shadow: 0 12px 30px rgba(0,0,0,.12);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      color:var(--text);
+      background:
+        radial-gradient(1200px 600px at 20% -10%, #e6f4ff, #f2f6ff 60%),
+        radial-gradient(900px 600px at 120% 10%, #ffe9f3, transparent 50%),
+        linear-gradient(180deg, #f8fbff, #eef5ff 60%, #f6f8ff);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:16px;
+    }
+    .app{ width:min(980px, 100%); }
+    header{ display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:12px; }
+    h1{ margin:0; font-size:clamp(22px, 4vw, 36px); letter-spacing:.3px; display:flex; align-items:center; gap:10px; }
+    .controls-top{display:flex; gap:10px; flex-wrap:wrap}
+    .btn{
+      cursor:pointer;
+      border:1px solid #d4dbe6;
+      background:linear-gradient(180deg,#ffffff,#f2f6ff);
+      color:var(--text);
+      padding:10px 14px;
+      border-radius:12px;
+      font-weight:700;
+      box-shadow:var(--shadow);
+      transition:transform .05s ease, border-color .2s ease, background .2s ease;
+      user-select:none;
+    }
+    .btn:hover{border-color:#b9c3d4}
+    .btn:active{transform:translateY(1px) scale(.99)}
+    .btn--accent{border-color:#94d7ff;background:linear-gradient(180deg,#e0f4ff,#c7ecff);}
+    .table{ width:100%; border-collapse:separate; border-spacing:0 14px; }
+    .thead{ color:#64748b; text-transform:uppercase; font-weight:800; letter-spacing:.08em; font-size:clamp(12px, 2vw, 13px); padding:0 12px 6px; display:grid; grid-template-columns: 1fr minmax(140px, 22%); }
+    .row{
+      background:linear-gradient(180deg, #ffffff, #f5f8ff);
+      border:1px solid #dbe5f1;
+      border-radius:16px;
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .grid{ display:grid; grid-template-columns: 1fr minmax(140px, 22%); align-items:center; }
+    .team{ display:flex; align-items:center; gap:14px; padding:16px; }
+    .teamname{ font-weight:900; letter-spacing:.3px; font-size:clamp(18px, 2.6vw, 22px); }
+    .barca .teamname{ background: linear-gradient(90deg,var(--barca1),var(--barca2)); -webkit-background-clip: text; background-clip:text; color:transparent; }
+    .madrid .teamname{ background: linear-gradient(90deg,var(--madrid1),var(--madrid2)); -webkit-background-clip: text; background-clip:text; color:transparent; }
+    .pts{ display:flex; align-items:center; justify-content:flex-end; gap:10px; padding:16px 14px; }
+    .counter{ min-width:60px; text-align:center; font-variant-numeric:tabular-nums; font-weight:900; font-size:clamp(26px, 4.6vw, 42px); }
+    .leader{ outline:3px solid var(--gold); box-shadow:0 0 0 6px rgba(255,196,0,.22), var(--shadow); }
+    .logo{
+      width:44px; height:44px; border-radius:50%; overflow:hidden; display:grid; place-items:center;
+      border:1px solid #dbe5f1; background: linear-gradient(135deg, #fff, #f3f7ff);
+      box-shadow:0 6px 12px rgba(0,0,0,.12);
+    }
+    .logo img{ width:100%; height:100%; object-fit:cover; display:block; }
+    .placeholder{ width:100%; height:100%; display:grid; place-items:center; font-weight:900; color:#fff; font-size:12px; }
+    .placeholder.barca{ background: linear-gradient(135deg, var(--barca1), var(--barca2)); }
+    .placeholder.madrid{ background: linear-gradient(135deg, var(--madrid1), var(--madrid2)); }
+    .footer{
+      margin-top:10px; color:#475569; font-size:12px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+    }
+    .kbd{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; font-size:11px; border:1px solid #cbd5e1; padding:2px 6px; border-radius:6px; background:#f8fafc; color:#0f172a; }
+    /* Control bar at bottom */
+    .controlbar{
+      position:sticky; bottom:0; margin-top:16px; padding:12px;
+      background: rgba(255,255,255,.9); backdrop-filter: blur(6px);
+      border: 1px solid #dbe5f1; border-radius:16px;
+      box-shadow: var(--shadow);
+    }
+    .control-grid{ display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+    .pill{
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      border:1px solid #dbe5f1; background:#fff; border-radius:14px; padding:8px 8px 8px 10px;
+    }
+    .mini{ padding:10px 12px; border-radius:10px; font-size:15px; border:1px solid #d4dbe6;
+      background:linear-gradient(180deg,#ffffff,#f2f6ff); cursor:pointer; user-select:none; font-weight:900;
+    }
+    .mini--plus{ border-color:#9ae6b4; }
+    .mini--minus{ border-color:#fecaca; }
+    .mini:active{transform:translateY(1px)}
+    .label{ display:flex; align-items:center; gap:10px; font-weight:800; }
+    .small{ font-size:12px; color:#64748b; }
+    .logo-tools{ display:flex; gap:6px; align-items:center; }
+    .linklike{ background:none; border:none; color:#0ea5e9; font-weight:800; cursor:pointer; padding:0; }
+    input[type="file"]{ display:none; }
+    @media (max-width:560px){
+      .grid,.thead{ grid-template-columns: 1fr minmax(110px, 28%); }
+      .counter{ min-width:52px; }
+      .control-grid{ grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" role="application" aria-label="Clasificación de liga: Barça y Madrid">
+    <header>
+      <div><h1>Clasificación de liga</h1></div>
+      <div class="controls-top">
+        <button class="btn btn--accent" id="fullscreenBtn" title="Pantalla completa (F)">Pantalla completa</button>
+        <button class="btn" id="resetBtn" title="Poner puntos a 0 (R)">Reiniciar</button>
+      </div>
+    </header>
+
+    <div class="thead" aria-hidden="true">
+      <div>Equipos</div>
+      <div style="text-align:right; padding-right:6px;">Puntos</div>
+    </div>
+
+    <div id="table">
+      <div id="rowBarca" class="row barca">
+        <div class="grid">
+          <div class="team">
+            <div class="logo" aria-hidden="true">
+              <img id="logoBarca" alt="Escudo del Barça" style="display:none;">
+              <div id="phBarca" class="placeholder barca">FCB</div>
+            </div>
+            <div class="teamname" aria-label="Barça">Barça</div>
+          </div>
+          <div class="pts">
+            <span class="counter" id="ptsBarca" aria-live="polite">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="rowMadrid" class="row madrid" style="margin-top:14px;">
+        <div class="grid">
+          <div class="team">
+            <div class="logo" aria-hidden="true">
+              <img id="logoMadrid" alt="Escudo del Madrid" style="display:none;">
+              <div id="phMadrid" class="placeholder madrid">RM</div>
+            </div>
+            <div class="teamname" aria-label="Madrid">Madrid</div>
+          </div>
+          <div class="pts">
+            <span class="counter" id="ptsMadrid" aria-live="polite">0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controlbar" id="controls">
+      <div class="control-grid">
+        <div class="pill">
+          <div class="label">
+            <div class="logo" aria-hidden="true" style="width:28px;height:28px;">
+              <img id="logoBarcaSmall" alt="" style="display:none;">
+              <div id="phBarcaSmall" class="placeholder barca" style="font-size:10px;">FCB</div>
+            </div>
+            <span>Barça</span>
+          </div>
+          <div>
+            <button class="mini mini--minus" id="minusBarca">−3</button>
+            <button class="mini mini--plus" id="plusBarca">+3</button>
+          </div>
+        </div>
+        <div class="pill">
+          <div class="label">
+            <div class="logo" aria-hidden="true" style="width:28px;height:28px;">
+              <img id="logoMadridSmall" alt="" style="display:none;">
+              <div id="phMadridSmall" class="placeholder madrid" style="font-size:10px;">RM</div>
+            </div>
+            <span>Madrid</span>
+          </div>
+          <div>
+            <button class="mini mini--minus" id="minusMadrid">−3</button>
+            <button class="mini mini--plus" id="plusMadrid">+3</button>
+          </div>
+        </div>
+      </div>
+      <div class="small" style="margin-top:8px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+        <span>Logos (opcional):</span>
+        <span class="logo-tools">
+          <button id="setBarcaUrl" class="linklike" title="Pegar URL de escudo (Barça)">URL Barça</button>
+          <label class="linklike" for="fileBarca">Subir Barça</label><input id="fileBarca" type="file" accept="image/*">
+        </span>
+        <span class="logo-tools">
+          <button id="setMadridUrl" class="linklike" title="Pegar URL de escudo (Madrid)">URL Madrid</button>
+          <label class="linklike" for="fileMadrid">Subir Madrid</label><input id="fileMadrid" type="file" accept="image/*">
+        </span>
+        <button id="clearLogos" class="linklike">Quitar logos</button>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>Atajos:</span>
+      <span class="kbd">B</span> +3 Barça
+      <span class="kbd">Shift</span> + <span class="kbd">B</span> −3
+      <span class="kbd">M</span> +3 Madrid
+      <span class="kbd">Shift</span> + <span class="kbd">M</span> −3
+      <span class="kbd">F</span> Pantalla completa
+      <span class="kbd">R</span> Reiniciar
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const state = {
+      barca: 0,
+      madrid: 0,
+      logoBarca: localStorage.getItem('logoBarca') || '',
+      logoMadrid: localStorage.getItem('logoMadrid') || '',
+    };
+
+    function load() {
+      state.barca = parseInt(localStorage.getItem('ptsBarca') || '0', 10);
+      state.madrid = parseInt(localStorage.getItem('ptsMadrid') || '0', 10);
+      render();
+    }
+
+    function save() {
+      localStorage.setItem('ptsBarca', String(state.barca));
+      localStorage.setItem('ptsMadrid', String(state.madrid));
+      localStorage.setItem('logoBarca', state.logoBarca || '');
+      localStorage.setItem('logoMadrid', state.logoMadrid || '');
+    }
+
+    function applyLeaderGlow() {
+      const rb = $('rowBarca'), rm = $('rowMadrid');
+      rb.classList.remove('leader'); rm.classList.remove('leader');
+      if (state.barca > state.madrid) rb.classList.add('leader');
+      else if (state.madrid > state.barca) rm.classList.add('leader');
+    }
+
+    function sortRows() {
+      const table = document.getElementById('table');
+      const rows = [document.getElementById('rowBarca'), document.getElementById('rowMadrid')];
+      rows.sort((a,b) => {
+        const aPts = a.id === 'rowBarca' ? state.barca : state.madrid;
+        const bPts = b.id === 'rowBarca' ? state.barca : state.madrid;
+        return bPts - aPts || (a.id === 'rowBarca' ? -1 : 1);
+      });
+      rows.forEach((r, i) => {
+        r.style.marginTop = i === 0 ? '0' : '14px';
+        table.appendChild(r);
+      });
+    }
+
+    function renderLogos(){
+      // Barça
+      const b = $('logoBarca'), bs = $('logoBarcaSmall'), pb = $('phBarca'), pbs = $('phBarcaSmall');
+      if(state.logoBarca){
+        b.src = state.logoBarca; bs.src = state.logoBarca;
+        b.style.display = 'block'; bs.style.display = 'block';
+        pb.style.display = 'none'; pbs.style.display = 'none';
+      }else{
+        b.style.display = 'none'; bs.style.display = 'none';
+        pb.style.display = 'grid'; pbs.style.display = 'grid';
+      }
+      // Madrid
+      const m = $('logoMadrid'), ms = $('logoMadridSmall'), pm = $('phMadrid'), pms = $('phMadridSmall');
+      if(state.logoMadrid){
+        m.src = state.logoMadrid; ms.src = state.logoMadrid;
+        m.style.display = 'block'; ms.style.display = 'block';
+        pm.style.display = 'none'; pms.style.display = 'none';
+      }else{
+        m.style.display = 'none'; ms.style.display = 'none';
+        pm.style.display = 'grid'; pms.style.display = 'grid';
+      }
+    }
+
+    function render() {
+      $('ptsBarca').textContent = state.barca;
+      $('ptsMadrid').textContent = state.madrid;
+      sortRows();
+      applyLeaderGlow();
+      renderLogos();
+    }
+
+    function clampNonNegative(n){ return Math.max(0, n); }
+
+    function addPoints(team, delta){
+      if(team === 'barca'){
+        state.barca = clampNonNegative(state.barca + delta);
+      } else {
+        state.madrid = clampNonNegative(state.madrid + delta);
+      }
+      save(); render();
+    }
+
+    function resetAll(){
+      state.barca = 0; state.madrid = 0; save(); render();
+    }
+
+    // Buttons (bottom control bar)
+    $('plusBarca').addEventListener('click', () => addPoints('barca', 3));
+    $('minusBarca').addEventListener('click', () => addPoints('barca', -3));
+    $('plusMadrid').addEventListener('click', () => addPoints('madrid', 3));
+    $('minusMadrid').addEventListener('click', () => addPoints('madrid', -3));
+    $('resetBtn').addEventListener('click', resetAll);
+
+    // Fullscreen toggle
+    function toggleFullscreen(){
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    }
+    $('fullscreenBtn').addEventListener('click', toggleFullscreen);
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      const key = e.key.toLowerCase();
+      if (key === 'b' && !e.shiftKey) addPoints('barca', 3);
+      else if (key === 'b' && e.shiftKey) addPoints('barca', -3);
+      else if (key === 'm' && !e.shiftKey) addPoints('madrid', 3);
+      else if (key === 'm' && e.shiftKey) addPoints('madrid', -3);
+      else if (key === 'f') toggleFullscreen();
+      else if (key === 'r') resetAll();
+    });
+
+    // Logo tools
+    function setLogoFromUrl(team){
+      const url = prompt('Pega la URL directa de la imagen del escudo (' + team + '):');
+      if(!url) return;
+      if(team === 'barca') state.logoBarca = url; else state.logoMadrid = url;
+      save(); renderLogos();
+    }
+    function setLogoFromFile(team, file){
+      const reader = new FileReader();
+      reader.onload = () => {
+        if(team === 'barca') state.logoBarca = reader.result;
+        else state.logoMadrid = reader.result;
+        save(); renderLogos();
+      };
+      reader.readAsDataURL(file);
+    }
+    $('setBarcaUrl').addEventListener('click', () => setLogoFromUrl('barca'));
+    $('setMadridUrl').addEventListener('click', () => setLogoFromUrl('madrid'));
+    $('fileBarca').addEventListener('change', (e) => {
+      if(e.target.files && e.target.files[0]) setLogoFromFile('barca', e.target.files[0]);
+    });
+    $('fileMadrid').addEventListener('change', (e) => {
+      if(e.target.files && e.target.files[0]) setLogoFromFile('madrid', e.target.files[0]);
+    });
+    $('clearLogos').addEventListener('click', () => {
+      state.logoBarca = ''; state.logoMadrid = ''; save(); renderLogos();
+    });
+
+    load();
+  </script>
+</body>
+</html>
